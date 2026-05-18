@@ -120,17 +120,27 @@ func Format(t time.Time, layout string) string {
 	weekday := t.Weekday()
 
 	r := layout
+	// Arabic year — ต้องมาก่อน YYYY/YY เพราะ YY ซ้อนอยู่ใน CCYY
+	r = strings.ReplaceAll(r, "CCYY", fmt.Sprintf("%d", year))
+	r = strings.ReplaceAll(r, "CY", fmt.Sprintf("%02d", year%100))
+	// Thai year
 	r = strings.ReplaceAll(r, "YYYY", ToThaiDigits(year))
 	r = strings.ReplaceAll(r, "YY", ToThaiDigits(year%100))
-	r = strings.ReplaceAll(r, "CCYY", fmt.Sprintf("%d", year))
+	// Thai month — MMMM, MMM, MM, M ยาวก่อนสั้น
 	r = strings.ReplaceAll(r, "MMMM", thaiMonths[month])
 	r = strings.ReplaceAll(r, "MMM", thaiMonthsShort[month])
 	r = strings.ReplaceAll(r, "MM", ToThaiDigitsPadded(int(month), 2))
 	r = strings.ReplaceAll(r, "M", ToThaiDigits(int(month)))
+	// Arabic month
+	r = strings.ReplaceAll(r, "mm", fmt.Sprintf("%02d", int(month)))
+	r = strings.ReplaceAll(r, "m", fmt.Sprintf("%d", int(month)))
+	// Thai day
 	r = strings.ReplaceAll(r, "DD", ToThaiDigitsPadded(day, 2))
 	r = strings.ReplaceAll(r, "D", ToThaiDigits(day))
+	// Arabic day
 	r = strings.ReplaceAll(r, "dd", fmt.Sprintf("%02d", day))
 	r = strings.ReplaceAll(r, "d", fmt.Sprintf("%d", day))
+	// Day of week
 	r = strings.ReplaceAll(r, "WWWW", thaiDays[weekday])
 	r = strings.ReplaceAll(r, "WWW", thaiDaysShort[weekday])
 	return r
@@ -144,16 +154,40 @@ func Long(t time.Time) string {
 	return Format(t, "วันWWWW ที่ D MMMM พ.ศ.YYYY")
 }
 
-// Short returns the short Thai date format with Thai digits.
-// e.g. "๑๒/๐๔/๒๕๖๙"
-func Short(t time.Time) string {
-	return Format(t, "DD/MM/YYYY")
+// Short returns a short Thai date format with Thai digits.
+// sep is the separator between day, month, and year (e.g. "/", "-", ".").
+// yearDigits is the number of year digits to display (2 or 4).
+//
+// Example:
+//
+//	Short(t, "/", 4) // "๑๒/๐๔/๒๕๖๙"
+//	Short(t, "/", 2) // "๑๒/๐๔/๖๙"
+func Short(t time.Time, sep string, yearDigits int) string {
+	yearToken := "YYYY"
+	if yearDigits == 2 {
+		yearToken = "YY"
+	}
+	template := fmt.Sprintf("DD%sMM%s%s", sep, sep, yearToken)
+	return Format(t, template)
 }
 
 // ShortArabic returns the short Thai date format with Arabic digits (Buddhist year).
 // e.g. "12/04/2569"
-func ShortArabic(t time.Time) string {
-	return Format(t, "dd/MM/CCYY")
+// ShortArabic returns a short Thai date format with Arabic digits (Buddhist year).
+// sep is the separator between day, month, and year (e.g. "/", "-", ".").
+// yearDigits is the number of year digits to display (2 or 4).
+//
+// Example:
+//
+//	Short(t, "/", 4) // "12/04/2569"
+//	Short(t, "/", 2) // "12/04/69"
+func ShortArabic(t time.Time, sep string, yearDigits int) string {
+	yearToken := "CCYY"
+	if yearDigits == 2 {
+		yearToken = "CY" // Arabic 2-digit
+	}
+	template := fmt.Sprintf("dd%smm%s%s", sep, sep, yearToken)
+	return Format(t, template)
 }
 
 // Medium returns a medium Thai date format.

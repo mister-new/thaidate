@@ -57,18 +57,44 @@ func TestLong(t *testing.T) {
 }
 
 func TestShort(t *testing.T) {
-	got := thaidate.Short(fixedTime())
-	want := "๑๒/๐๔/๒๕๖๙"
-	if got != want {
-		t.Errorf("Short() = %q, want %q", got, want)
+	cases := []struct {
+		sep        string
+		yearDigits int
+		want       string
+	}{
+		{"/", 4, "๑๒/๐๔/๒๕๖๙"},
+		{"/", 2, "๑๒/๐๔/๖๙"},
+		{"-", 4, "๑๒-๐๔-๒๕๖๙"},
+		{"-", 2, "๑๒-๐๔-๖๙"},
+		{".", 4, "๑๒.๐๔.๒๕๖๙"},
+		{".", 2, "๑๒.๐๔.๖๙"},
+	}
+	for _, c := range cases {
+		got := thaidate.Short(fixedTime(), c.sep, c.yearDigits)
+		if got != c.want {
+			t.Errorf("Short(%q, %d) = %q, want %q", c.sep, c.yearDigits, got, c.want)
+		}
 	}
 }
 
 func TestShortArabic(t *testing.T) {
-	got := thaidate.ShortArabic(fixedTime())
-	want := "12/04/2569"
-	if got != want {
-		t.Errorf("ShortArabic() = %q, want %q", got, want)
+	cases := []struct {
+		sep        string
+		yearDigits int
+		want       string
+	}{
+		{"/", 4, "12/04/2569"},
+		{"/", 2, "12/04/69"},
+		{".", 4, "12.04.2569"},
+		{".", 2, "12.04.69"},
+		{"-", 4, "12-04-2569"},
+		{"-", 2, "12-04-69"},
+	}
+	for _, c := range cases {
+		got := thaidate.ShortArabic(fixedTime(), c.sep, c.yearDigits)
+		if got != c.want {
+			t.Errorf("ShortArabic() = %q, want %q", got, c.want)
+		}
 	}
 }
 
